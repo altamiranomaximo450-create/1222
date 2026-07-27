@@ -1,0 +1,32 @@
+# =============================================================================
+# NUNCA subir credenciales al repositorio
+# =============================================================================
+# Configuración del asistente con IA: puede contener la clave de Gemini.
+# La plantilla pública es lib/ai-config.example.js
+lib/ai-config.js
+
+# Variables de entorno de cualquier tipo
+.env
+.env.*
+*.key
+*.pem
+secrets.json
+
+# =============================================================================
+# Archivos de trabajo que no forman parte de la web publicada
+# =============================================================================
+# Fotos originales del cliente antes de optimizar (suelen pesar mucho)
+assets/photos/source/*
+!assets/photos/source/.gitkeep
+
+# =============================================================================
+# Basura del sistema operativo y editores
+# =============================================================================
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.idea/
+.vscode/
+node_modules/
