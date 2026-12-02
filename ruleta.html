@@ -2,125 +2,108 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ruleta</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0a1a">
+<title>Maxi vs Sere · La ruleta decide</title>
 <style>
-  :root{
-    --bg:#0e0f1f; --card:#171a2f; --line:#272b4a;
-    --text:#eef0ff; --muted:#9aa0c3; --accent:#7c5cff;
-  }
-  *{box-sizing:border-box}
+  :root{ --bg:#0b0a1a; --gold:#f5c451; --maxi:#8b6cff; --sere:#ff5c9d; --text:#f4f1ff; --muted:#a9a3c9; }
+  *{box-sizing:border-box; margin:0}
   html,body{height:100%}
   body{
-    margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
-    padding:28px 16px;
-    background:radial-gradient(1100px 600px at 50% -10%,#2b2566 0%,var(--bg) 62%);
+    min-height:100svh; display:flex; align-items:center; justify-content:center;
+    padding:24px 16px calc(24px + env(safe-area-inset-bottom));
+    background:
+      radial-gradient(700px 440px at 50% 40%, rgba(123,92,255,.26), transparent 70%),
+      radial-gradient(520px 320px at 90% 95%, rgba(255,79,147,.16), transparent 70%),
+      radial-gradient(520px 320px at 5% 0%, rgba(245,196,81,.10), transparent 70%),
+      var(--bg);
     color:var(--text);
-    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-    -webkit-font-smoothing:antialiased;
+    font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
   }
-  .app{width:100%; max-width:460px; display:flex; flex-direction:column; align-items:center; gap:22px}
-  h1{margin:0; font-size:1.35rem; font-weight:700; letter-spacing:.02em}
-  h1 span{color:var(--muted); font-weight:500}
+  .app{width:100%; max-width:440px; display:flex; flex-direction:column; align-items:center; gap:18px; text-align:center}
+  .eyebrow{font-size:.72rem; letter-spacing:.34em; text-transform:uppercase; color:var(--gold); font-weight:800}
+  h1{font-size:clamp(2rem,8vw,2.6rem); font-weight:900; letter-spacing:-.02em; line-height:1.05; margin-top:8px}
+  h1 .m{color:var(--maxi)} h1 .s{color:var(--sere)}
+  h1 .vs{font-size:.45em; color:var(--muted); letter-spacing:.2em; vertical-align:middle; margin:0 .4em; font-weight:800}
 
-  .wheel-wrap{position:relative; width:min(88vw,400px); aspect-ratio:1/1; margin-top:10px}
-  canvas{width:100%; height:100%; display:block; cursor:pointer;
-         filter:drop-shadow(0 20px 40px rgba(0,0,0,.5)); -webkit-tap-highlight-color:transparent}
-  .pointer{position:absolute; top:-18px; left:50%; width:36px; height:50px; margin-left:-18px;
-           transform-origin:50% 10px; z-index:2; pointer-events:none;
-           filter:drop-shadow(0 4px 5px rgba(0,0,0,.45))}
+  .stage{position:relative; width:min(90vw,400px); aspect-ratio:1/1; margin-top:14px}
+  .stage::before{content:""; position:absolute; inset:-7%; border-radius:50%; z-index:0;
+    background:radial-gradient(closest-side, rgba(245,196,81,.20), transparent); filter:blur(12px)}
+  #wheel{position:relative; z-index:1; width:100%; height:100%; display:block; cursor:pointer;
+    -webkit-tap-highlight-color:transparent; filter:drop-shadow(0 24px 40px rgba(0,0,0,.55))}
+  .pointer{position:absolute; z-index:2; left:50%; top:-3.5%; width:11%; margin-left:-5.5%;
+    transform-origin:50% 25%; pointer-events:none; filter:drop-shadow(0 5px 6px rgba(0,0,0,.55))}
 
-  .result{min-height:2.3rem; font-size:1.55rem; font-weight:800; text-align:center;
-          opacity:0; transform:translateY(6px) scale(.96); transition:opacity .35s, transform .35s}
-  .result.show{opacity:1; transform:none}
+  .result{height:70px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px}
+  .result .label{font-size:.72rem; letter-spacing:.32em; text-transform:uppercase; color:var(--muted);
+    opacity:0; transition:opacity .3s}
+  .result .name{font-size:2.3rem; font-weight:900; letter-spacing:-.01em; opacity:0; transform:scale(.5);
+    transition:transform .55s cubic-bezier(.2,1.7,.4,1), opacity .25s; text-shadow:0 0 24px currentColor}
+  .result.show .label, .result.show .name{opacity:1}
+  .result.show .name{transform:scale(1)}
 
   .spin{
-    appearance:none; border:0; cursor:pointer; width:100%; max-width:260px;
-    padding:15px 22px; border-radius:14px; font:inherit; font-size:1.05rem; font-weight:700;
-    letter-spacing:.06em; text-transform:uppercase; color:#fff;
-    background:linear-gradient(135deg,#8b6cff,#5b3df0);
-    box-shadow:0 10px 24px rgba(91,61,240,.45), inset 0 1px 0 rgba(255,255,255,.25);
-    transition:transform .12s, box-shadow .2s, opacity .2s;
+    position:relative; overflow:hidden; appearance:none; border:0; cursor:pointer;
+    width:100%; max-width:280px; padding:18px 24px; border-radius:999px;
+    font:inherit; font-size:1.05rem; font-weight:900; letter-spacing:.26em; text-transform:uppercase; color:#2a1900;
+    background:linear-gradient(180deg,#ffeaa8 0%,#f5c451 48%,#d2962a 100%);
+    box-shadow:0 14px 32px rgba(245,196,81,.33), inset 0 2px 0 rgba(255,255,255,.65), inset 0 -3px 0 rgba(0,0,0,.18);
+    transition:transform .15s, filter .25s;
   }
-  .spin:hover:not(:disabled){transform:translateY(-1px); box-shadow:0 14px 28px rgba(91,61,240,.55), inset 0 1px 0 rgba(255,255,255,.25)}
-  .spin:active:not(:disabled){transform:translateY(1px)}
-  .spin:disabled{opacity:.55; cursor:default}
-
-  .panel{width:100%; background:rgba(23,26,47,.7); border:1px solid var(--line); border-radius:18px;
-         padding:16px; display:flex; flex-direction:column; gap:14px; backdrop-filter:blur(6px)}
-  .names{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
-  .field{display:flex; align-items:center; gap:8px; background:var(--card); border:1px solid var(--line);
-         border-radius:12px; padding:9px 10px; transition:border-color .2s}
-  .field:focus-within{border-color:var(--accent)}
-  .dot{width:10px; height:10px; border-radius:50%; flex:none}
-  .field input{background:none; border:0; outline:0; color:var(--text); font:inherit; font-size:.95rem;
-               width:100%; min-width:0}
-  .field input:disabled{color:var(--muted)}
-
-  .toggle{display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer;
-          user-select:none; color:var(--muted); font-size:.92rem}
-  .toggle input{position:absolute; opacity:0; pointer-events:none}
-  .switch{position:relative; width:42px; height:24px; border-radius:999px; background:#2b2f52; flex:none;
-          transition:background .2s}
-  .switch::after{content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%;
-                 background:#fff; transition:transform .2s; box-shadow:0 1px 3px rgba(0,0,0,.4)}
-  .toggle input:checked + .switch{background:var(--accent)}
-  .toggle input:checked + .switch::after{transform:translateX(18px)}
-  .toggle input:focus-visible + .switch{outline:2px solid var(--accent); outline-offset:2px}
-
-  @media (max-width:420px){ .names{grid-template-columns:1fr} }
+  .spin::after{content:""; position:absolute; top:0; left:-60%; width:40%; height:100%;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent); transform:skewX(-20deg);
+    animation:shine 3.4s ease-in-out infinite}
+  @keyframes shine{0%,62%{left:-60%} 100%{left:135%}}
+  .spin:active:not(:disabled){transform:translateY(2px) scale(.99)}
+  .spin:disabled{filter:saturate(.5) brightness(.75); cursor:default}
+  .spin:disabled::after{animation:none}
+  .hint{font-size:.78rem; color:var(--muted)}
+  #fx{position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:10}
 </style>
 </head>
 <body>
 <main class="app">
-  <h1>Ruleta <span>· ¿a quién le toca?</span></h1>
+  <header>
+    <div class="eyebrow">La ruleta decide</div>
+    <h1><span class="m">Maxi</span><span class="vs">VS</span><span class="s">Sere</span></h1>
+  </header>
 
-  <div class="wheel-wrap">
-    <svg class="pointer" id="pointer" viewBox="0 0 36 50" aria-hidden="true">
+  <div class="stage">
+    <svg class="pointer" id="pointer" viewBox="0 0 40 60" aria-hidden="true">
       <defs>
-        <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#ffffff"/>
-          <stop offset="1" stop-color="#d7dbf5"/>
+        <linearGradient id="pgold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#f2c14e"/><stop offset="1" stop-color="#9a6618"/>
         </linearGradient>
+        <radialGradient id="pgem" cx=".35" cy=".35" r=".7">
+          <stop offset="0" stop-color="#ffd1e4"/><stop offset=".5" stop-color="#ff3d86"/><stop offset="1" stop-color="#8a0c3c"/>
+        </radialGradient>
       </defs>
-      <path d="M18 48 L4 14 A14 14 0 1 1 32 14 Z" fill="url(#pg)" stroke="#0e0f1f" stroke-width="2" stroke-linejoin="round"/>
-      <circle cx="18" cy="12" r="5" fill="#5b3df0"/>
+      <path d="M20 58 L5 22 A16 16 0 1 1 35 22 Z" fill="url(#pgold)" stroke="#5a3a08" stroke-width="1.5" stroke-linejoin="round"/>
+      <circle cx="20" cy="16" r="7" fill="url(#pgem)" stroke="#5a3a08" stroke-width="1"/>
     </svg>
-    <canvas id="wheel" aria-label="Ruleta"></canvas>
+    <canvas id="wheel" aria-label="Ruleta Maxi contra Sere"></canvas>
   </div>
 
-  <div class="result" id="result" aria-live="polite"></div>
+  <div class="result" id="result" aria-live="polite">
+    <div class="label">Salió</div>
+    <div class="name" id="winner"></div>
+  </div>
 
   <button class="spin" id="spin">Girar</button>
-
-  <section class="panel">
-    <div class="names">
-      <label class="field"><span class="dot" style="background:#7c5cff"></span><input maxlength="14" value="Maxi" aria-label="Nombre 1"></label>
-      <label class="field"><span class="dot" style="background:#ff5c8a"></span><input maxlength="14" value="Sere" aria-label="Nombre 2"></label>
-      <label class="field"><span class="dot" style="background:#ffb547"></span><input maxlength="14" value="Yaz"  aria-label="Nombre 3"></label>
-    </div>
-    <label class="toggle">
-      <span>Modo justo</span>
-      <input type="checkbox" id="fair">
-      <span class="switch"></span>
-    </label>
-  </section>
+  <p class="hint">Tocá el botón o la ruleta</p>
 </main>
+<canvas id="fx"></canvas>
 
 <script>
 (() => {
-  // ---------- Configuración ----------
-  const COLORS   = [['#9a80ff','#5b3df0'], ['#ff86a8','#e3356a'], ['#ffcb73','#f08a12']];
-  const SECTORS  = 3;
-  const SEG      = 360 / SECTORS;   // 120°
-  const TARGET   = 0;               // sector forzado = primer campo
-  const JITTER   = 38;              // ± grados dentro del sector
-  const BOUNCE   = 3;               // rebote final en grados
-  const PEG_STEP = 20;              // un clavo cada 20° (6 por sector)
-  const POINTER  = 270;             // puntero arriba (ángulo canvas)
-  const MAIN_FRAC = 0.9;            // fracción del tiempo antes del rebote
+  const NAMES    = ['Maxi', 'Sere'];
+  const PALETTE  = [['#a48dff','#6a45f5','#2d1690'], ['#ff93bf','#f23c84','#930d47']];
+  const TEXT_COL = ['#8b6cff', '#ff5c9d'];
+  const SEGMENTS = 8, SEG = 360 / SEGMENTS;   // 8 gajos alternados de 45°
+  const WINNER = 0, JITTER = 15, BOUNCE = 3;
+  const PEG_STEP = SEG / 2, POINTER = 270, MAIN_FRAC = 0.9, BULBS = 24;
 
-  // ---------- Utilidades ----------
   const rand = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
   const randRange = (a, b) => a + rand() * (b - a);
   const mod = (a, n) => ((a % n) + n) % n;
@@ -128,240 +111,270 @@
   const easeOutQuart = p => 1 - Math.pow(1 - p, 4);
   const easeInOutSine = p => -(Math.cos(Math.PI * p) - 1) / 2;
 
-  // ---------- DOM ----------
-  const canvas  = document.getElementById('wheel');
-  const ctx     = canvas.getContext('2d');
+  const canvas = document.getElementById('wheel'), ctx = canvas.getContext('2d');
   const pointer = document.getElementById('pointer');
-  const btn     = document.getElementById('spin');
-  const fairChk = document.getElementById('fair');
-  const resultEl= document.getElementById('result');
-  const inputs  = [...document.querySelectorAll('.names input')];
-  const wheelImg = document.createElement('canvas');
+  const btn = document.getElementById('spin');
+  const resultEl = document.getElementById('result'), winnerEl = document.getElementById('winner');
+  const face = document.createElement('canvas'), frame = document.createElement('canvas');
 
-  // Persistencia de nombres
-  try {
-    const saved = JSON.parse(localStorage.getItem('ruleta-nombres') || 'null');
-    if (Array.isArray(saved)) saved.forEach((v, i) => { if (inputs[i] && typeof v === 'string') inputs[i].value = v; });
-  } catch (e) {}
+  let px = 0, rot = rand() * 360, spin = null, mode = 'idle', winAt = 0;
+  let kick = 0, kickDir = 1, lastT = 0;
 
-  const names = () => inputs.map((el, i) => el.value.trim() || `Opción ${i + 1}`);
+  // ---------- Construcción de capas ----------
+  function gold(c, R) {
+    const g = c.createLinearGradient(-R, -R, R, R);
+    g.addColorStop(0, '#fff3c4'); g.addColorStop(.22, '#f2c14e'); g.addColorStop(.48, '#a8741f');
+    g.addColorStop(.72, '#f7d679'); g.addColorStop(1, '#8a5a14');
+    return g;
+  }
 
-  let rot = rand() * 360;  // posición inicial aleatoria
-  let spinning = false;
-  let kick = 0, kickDir = 1;
-
-  // ---------- Dibujo ----------
   function resize() {
-    const w = canvas.getBoundingClientRect().width;
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    canvas.width = canvas.height = Math.round(w * dpr);
-    buildWheel();
-    draw();
+    px = Math.round(canvas.getBoundingClientRect().width * dpr);
+    canvas.width = canvas.height = px;
+    buildFace(); buildFrame();
   }
 
-  function buildWheel() {
-    const px = canvas.width, R = px / 2;
-    wheelImg.width = wheelImg.height = px;
-    const c = wheelImg.getContext('2d');
-    c.clearRect(0, 0, px, px);
-    c.save();
+  function buildFace() {
+    face.width = face.height = px;
+    const c = face.getContext('2d'), R = px / 2, rF = R * 0.87;
     c.translate(R, R);
-
-    // Aro exterior
-    const rim = c.createLinearGradient(0, -R, 0, R);
-    rim.addColorStop(0, '#2c2f55'); rim.addColorStop(1, '#14162b');
-    c.beginPath(); c.arc(0, 0, R * 0.995, 0, Math.PI * 2); c.fillStyle = rim; c.fill();
-
-    const rIn = R * 0.885;
-
-    // Sectores
-    names().forEach((_, i) => {
-      const g = c.createRadialGradient(0, 0, rIn * 0.12, 0, 0, rIn);
-      g.addColorStop(0, COLORS[i][0]); g.addColorStop(1, COLORS[i][1]);
-      c.beginPath(); c.moveTo(0, 0);
-      c.arc(0, 0, rIn, rad(i * SEG), rad((i + 1) * SEG));
-      c.closePath(); c.fillStyle = g; c.fill();
-    });
-
-    // Brillo sutil
-    const gloss = c.createRadialGradient(-rIn * .3, -rIn * .4, 0, 0, 0, rIn);
-    gloss.addColorStop(0, 'rgba(255,255,255,.18)'); gloss.addColorStop(.6, 'rgba(255,255,255,0)');
-    c.beginPath(); c.arc(0, 0, rIn, 0, Math.PI * 2); c.fillStyle = gloss; c.fill();
-
-    // Separadores
-    c.strokeStyle = 'rgba(255,255,255,.92)'; c.lineWidth = R * 0.012; c.lineCap = 'round';
-    for (let i = 0; i < SECTORS; i++) {
-      c.beginPath(); c.moveTo(0, 0);
-      c.lineTo(Math.cos(rad(i * SEG)) * rIn, Math.sin(rad(i * SEG)) * rIn); c.stroke();
+    for (let i = 0; i < SEGMENTS; i++) {
+      const p = PALETTE[i % 2];
+      const g = c.createRadialGradient(0, 0, rF * .1, 0, 0, rF);
+      g.addColorStop(0, p[0]); g.addColorStop(.6, p[1]); g.addColorStop(1, p[2]);
+      c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, rF, rad(i * SEG), rad((i + 1) * SEG)); c.closePath();
+      c.fillStyle = g; c.fill();
     }
-    c.beginPath(); c.arc(0, 0, rIn, 0, Math.PI * 2);
-    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = R * 0.008; c.stroke();
-
-    // Clavos
+    c.strokeStyle = gold(c, R); c.lineWidth = R * .014; c.lineCap = 'round';
+    for (let i = 0; i < SEGMENTS; i++) {
+      c.beginPath();
+      c.moveTo(Math.cos(rad(i * SEG)) * R * .14, Math.sin(rad(i * SEG)) * R * .14);
+      c.lineTo(Math.cos(rad(i * SEG)) * rF, Math.sin(rad(i * SEG)) * rF); c.stroke();
+    }
+    c.beginPath(); c.arc(0, 0, R * .34, 0, Math.PI * 2);
+    c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = R * .006; c.stroke();
+    // clavos
     for (let a = 0; a < 360; a += PEG_STEP) {
-      const x = Math.cos(rad(a)) * R * 0.94, y = Math.sin(rad(a)) * R * 0.94;
-      c.beginPath(); c.arc(x, y + R * 0.006, R * 0.02, 0, Math.PI * 2); c.fillStyle = 'rgba(0,0,0,.35)'; c.fill();
-      const pg = c.createRadialGradient(x - R * .006, y - R * .006, 0, x, y, R * 0.02);
-      pg.addColorStop(0, '#ffffff'); pg.addColorStop(1, '#bfc4e6');
-      c.beginPath(); c.arc(x, y, R * 0.019, 0, Math.PI * 2); c.fillStyle = pg; c.fill();
+      const x = Math.cos(rad(a)) * R * .8, y = Math.sin(rad(a)) * R * .8;
+      c.beginPath(); c.arc(x, y + R * .006, R * .017, 0, Math.PI * 2); c.fillStyle = 'rgba(0,0,0,.4)'; c.fill();
+      const pg = c.createRadialGradient(x - R * .006, y - R * .006, 0, x, y, R * .017);
+      pg.addColorStop(0, '#fff6d6'); pg.addColorStop(1, '#c08a2c');
+      c.beginPath(); c.arc(x, y, R * .016, 0, Math.PI * 2); c.fillStyle = pg; c.fill();
     }
-
-    // Nombres
-    c.textBaseline = 'middle'; c.textAlign = 'right'; c.fillStyle = '#fff';
-    names().forEach((name, i) => {
-      c.save();
-      c.rotate(rad(i * SEG + SEG / 2));
-      let fs = R * 0.14;
-      const maxW = rIn * 0.6;
-      const font = s => `800 ${s}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;
+    // nombres
+    c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillStyle = '#fff';
+    for (let i = 0; i < SEGMENTS; i++) {
+      const name = NAMES[i % 2];
+      c.save(); c.rotate(rad(i * SEG + SEG / 2));
+      let fs = R * .115;
+      const font = s => `900 ${s}px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;
       c.font = font(fs);
-      while (c.measureText(name).width > maxW && fs > R * 0.05) { fs -= R * 0.005; c.font = font(fs); }
-      c.shadowColor = 'rgba(0,0,0,.28)'; c.shadowBlur = R * 0.025; c.shadowOffsetY = R * 0.008;
-      c.fillText(name, rIn * 0.84, 0);
+      while (c.measureText(name).width > rF * .44 && fs > R * .05) { fs -= R * .004; c.font = font(fs); }
+      c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = R * .03; c.shadowOffsetY = R * .008;
+      c.fillText(name, rF * .8, 0);
       c.restore();
-    });
-
-    // Centro
-    c.beginPath(); c.arc(0, 0, R * 0.15, 0, Math.PI * 2); c.fillStyle = 'rgba(0,0,0,.25)'; c.fill();
-    const hub = c.createRadialGradient(-R * .03, -R * .04, 0, 0, 0, R * 0.13);
-    hub.addColorStop(0, '#ffffff'); hub.addColorStop(1, '#cdd2f0');
-    c.beginPath(); c.arc(0, 0, R * 0.13, 0, Math.PI * 2); c.fillStyle = hub; c.fill();
-    c.beginPath(); c.arc(0, 0, R * 0.045, 0, Math.PI * 2); c.fillStyle = '#5b3df0'; c.fill();
-
-    c.restore();
+    }
   }
 
-  function draw() {
-    const px = canvas.width;
+  function buildFrame() {
+    frame.width = frame.height = px;
+    const c = frame.getContext('2d'), R = px / 2;
+    c.translate(R, R);
+    // sombra interior y brillo fijo sobre la cara
+    const sh = c.createRadialGradient(0, 0, R * .66, 0, 0, R * .875);
+    sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.5)');
+    c.beginPath(); c.arc(0, 0, R * .875, 0, Math.PI * 2); c.fillStyle = sh; c.fill();
+    c.save(); c.beginPath(); c.arc(0, 0, R * .87, 0, Math.PI * 2); c.clip();
+    const gl = c.createLinearGradient(0, -R * .87, 0, R * .1);
+    gl.addColorStop(0, 'rgba(255,255,255,.2)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.beginPath(); c.ellipse(0, -R * .32, R * .78, R * .56, 0, 0, Math.PI * 2); c.fillStyle = gl; c.fill();
+    c.restore();
+    // aro dorado
+    c.beginPath(); c.arc(0, 0, R * .99, 0, Math.PI * 2); c.arc(0, 0, R * .87, 0, Math.PI * 2, true);
+    c.fillStyle = gold(c, R); c.fill();
+    c.beginPath(); c.arc(0, 0, R * .93, 0, Math.PI * 2);
+    c.strokeStyle = 'rgba(70,40,5,.45)'; c.lineWidth = R * .07; c.stroke();
+    c.lineWidth = R * .008; c.strokeStyle = 'rgba(60,35,5,.7)';
+    c.beginPath(); c.arc(0, 0, R * .99, 0, Math.PI * 2); c.stroke();
+    c.beginPath(); c.arc(0, 0, R * .87, 0, Math.PI * 2); c.stroke();
+    // centro
+    c.beginPath(); c.arc(0, R * .01, R * .15, 0, Math.PI * 2); c.fillStyle = 'rgba(0,0,0,.45)'; c.fill();
+    c.beginPath(); c.arc(0, 0, R * .14, 0, Math.PI * 2); c.fillStyle = gold(c, R * .14); c.fill();
+    const hub = c.createRadialGradient(-R * .02, -R * .03, 0, 0, 0, R * .1);
+    hub.addColorStop(0, '#3a2480'); hub.addColorStop(1, '#130a33');
+    c.beginPath(); c.arc(0, 0, R * .1, 0, Math.PI * 2); c.fillStyle = hub; c.fill();
+    c.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const r = k % 2 ? R * .022 : R * .055, a = rad(k * 36 - 90);
+      c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    c.closePath(); c.fillStyle = gold(c, R * .06); c.fill();
+  }
+
+  function drawBulbs(t) {
+    const R = px / 2, rb = R * .93, br = R * .022;
+    for (let j = 0; j < BULBS; j++) {
+      const a = rad(j * 360 / BULBS - 90), x = Math.cos(a) * rb, y = Math.sin(a) * rb;
+      let on;
+      if (mode === 'spin')      on = mod(j - Math.floor(rot / 15), 3) === 0 ? 1 : .12;
+      else if (mode === 'win')  on = (Math.floor(t / 130) + j) % 2 ? 1 : .15;
+      else                      on = .2 + .8 * (.5 + .5 * Math.sin(t / 420 + (j % 2) * Math.PI));
+      ctx.beginPath(); ctx.arc(x, y, br, 0, Math.PI * 2); ctx.fillStyle = '#6b4a14'; ctx.fill();
+      ctx.globalAlpha = on;
+      const glow = ctx.createRadialGradient(x, y, 0, x, y, br * 3.2);
+      glow.addColorStop(0, 'rgba(255,236,170,.75)'); glow.addColorStop(1, 'rgba(255,236,170,0)');
+      ctx.beginPath(); ctx.arc(x, y, br * 3.2, 0, Math.PI * 2); ctx.fillStyle = glow; ctx.fill();
+      const b = ctx.createRadialGradient(x - br * .3, y - br * .3, 0, x, y, br);
+      b.addColorStop(0, '#ffffff'); b.addColorStop(1, '#ffc94d');
+      ctx.beginPath(); ctx.arc(x, y, br, 0, Math.PI * 2); ctx.fillStyle = b; ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function render(t) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, px, px);
     ctx.translate(px / 2, px / 2);
-    ctx.rotate(rad(rot));
-    ctx.drawImage(wheelImg, -px / 2, -px / 2);
+    ctx.save(); ctx.rotate(rad(rot)); ctx.drawImage(face, -px / 2, -px / 2); ctx.restore();
+    ctx.drawImage(frame, -px / 2, -px / 2);
+    drawBulbs(t);
   }
 
   // ---------- Sonido ----------
-  let actx = null, noiseBuf = null;
+  let actx = null, noise = null;
   function ensureAudio() {
     if (!actx) {
       try {
         actx = new (window.AudioContext || window.webkitAudioContext)();
-        const len = Math.floor(actx.sampleRate * 0.03);
-        noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
-        const d = noiseBuf.getChannelData(0);
+        const len = Math.floor(actx.sampleRate * .03);
+        noise = actx.createBuffer(1, len, actx.sampleRate);
+        const d = noise.getChannelData(0);
         for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
       } catch (e) { actx = null; }
     }
     if (actx && actx.state === 'suspended') actx.resume();
   }
-
-  function tick(intensity) {
+  function tick(k) {
     if (!actx) return;
-    const t = actx.currentTime, vol = 0.12 + 0.28 * intensity;
-    // golpe seco (ruido filtrado)
-    const src = actx.createBufferSource(); src.buffer = noiseBuf;
-    const bp = actx.createBiquadFilter(); bp.type = 'bandpass';
-    bp.frequency.value = 2600 + Math.random() * 600; bp.Q.value = 1.2;
-    const g1 = actx.createGain(); g1.gain.value = vol;
-    src.connect(bp).connect(g1).connect(actx.destination); src.start(t);
-    // cuerpo del clic
+    const t = actx.currentTime, vol = .12 + .28 * k;
+    const s = actx.createBufferSource(); s.buffer = noise;
+    const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600 + Math.random() * 600; f.Q.value = 1.2;
+    const g = actx.createGain(); g.gain.value = vol;
+    s.connect(f).connect(g).connect(actx.destination); s.start(t);
     const o = actx.createOscillator(), g2 = actx.createGain();
     o.type = 'triangle';
     o.frequency.setValueAtTime(1500 + Math.random() * 250, t);
-    o.frequency.exponentialRampToValueAtTime(500, t + 0.035);
-    g2.gain.setValueAtTime(0.0001, t);
-    g2.gain.exponentialRampToValueAtTime(vol * 0.6, t + 0.002);
-    g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
-    o.connect(g2).connect(actx.destination); o.start(t); o.stop(t + 0.05);
+    o.frequency.exponentialRampToValueAtTime(500, t + .035);
+    g2.gain.setValueAtTime(.0001, t);
+    g2.gain.exponentialRampToValueAtTime(vol * .6, t + .002);
+    g2.gain.exponentialRampToValueAtTime(.0001, t + .04);
+    o.connect(g2).connect(actx.destination); o.start(t); o.stop(t + .05);
   }
-
-  function chime() {
+  function fanfare() {
     if (!actx) return;
     const t = actx.currentTime;
-    [[784, 0], [1046.5, 0.11], [1318.5, 0.22]].forEach(([f, dt]) => {
+    [[523.25, 0], [659.25, .1], [783.99, .2], [1046.5, .32], [1318.5, .32]].forEach(([f, dt]) => {
       const o = actx.createOscillator(), g = actx.createGain();
-      o.type = 'sine'; o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t + dt);
-      g.gain.exponentialRampToValueAtTime(0.16, t + dt + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dt + 0.5);
-      o.connect(g).connect(actx.destination); o.start(t + dt); o.stop(t + dt + 0.55);
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(.0001, t + dt);
+      g.gain.exponentialRampToValueAtTime(.14, t + dt + .015);
+      g.gain.exponentialRampToValueAtTime(.0001, t + dt + (dt > .3 ? .9 : .35));
+      o.connect(g).connect(actx.destination); o.start(t + dt); o.stop(t + dt + 1);
     });
+  }
+
+  // ---------- Confeti ----------
+  const fx = document.getElementById('fx'), fxc = fx.getContext('2d');
+  let parts = [], fxRunning = false;
+  function confetti() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    fx.width = innerWidth * dpr; fx.height = innerHeight * dpr;
+    fxc.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const r = canvas.getBoundingClientRect(), ox = r.left + r.width / 2, oy = r.top + r.height * .35;
+    const cols = ['#f5c451', '#fff3c4', '#8b6cff', '#ff5c9d', '#ffffff'];
+    for (let i = 0; i < 170; i++) {
+      const a = rad(randRange(-160, -20)), v = randRange(6, 15);
+      parts.push({ x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: randRange(6, 11), h: randRange(3, 6),
+        r: rand() * 6.28, vr: randRange(-.3, .3), c: cols[i % cols.length], life: randRange(110, 170) });
+    }
+    if (!fxRunning) { fxRunning = true; requestAnimationFrame(stepFx); }
+  }
+  function stepFx() {
+    fxc.clearRect(0, 0, innerWidth, innerHeight);
+    parts = parts.filter(p => p.life > 0 && p.y < innerHeight + 30);
+    for (const p of parts) {
+      p.vy += .32; p.vx *= .99; p.vy *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life--;
+      fxc.save(); fxc.globalAlpha = Math.min(1, p.life / 40);
+      fxc.translate(p.x, p.y); fxc.rotate(p.r); fxc.scale(1, Math.cos(p.r * 2));
+      fxc.fillStyle = p.c; fxc.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); fxc.restore();
+    }
+    if (parts.length) requestAnimationFrame(stepFx);
+    else { fxRunning = false; fxc.clearRect(0, 0, innerWidth, innerHeight); }
   }
 
   // ---------- Giro ----------
   const pegIndex = r => Math.floor((r - mod(POINTER, PEG_STEP)) / PEG_STEP);
-  const sectorAt = r => Math.floor(mod(POINTER - r, 360) / SEG);
+  const segAt = r => Math.floor(mod(POINTER - r, 360) / SEG);
 
-  function spin() {
-    if (spinning) return;
+  function startSpin() {
+    if (spin) return;
     ensureAudio();
-    spinning = true;
-    btn.disabled = true; inputs.forEach(i => i.disabled = true); fairChk.disabled = true;
     resultEl.classList.remove('show');
+    btn.disabled = true; btn.textContent = 'Girando…';
+    const options = [];
+    for (let i = 0; i < SEGMENTS; i++) if (i % 2 === WINNER) options.push(i);
+    const k = options[Math.floor(rand() * options.length)];
+    const target = k * SEG + SEG / 2 + randRange(-JITTER, JITTER);
+    const turns = 5 + Math.floor(rand() * 3);
+    const delta = mod(POINTER - target - rot, 360) + turns * 360;
+    spin = { start: rot, delta, end: rot + delta, dur: randRange(4300, 5600), t0: performance.now(),
+             lastPeg: pegIndex(rot), lastClick: 0, prev: rot };
+    mode = 'spin';
+  }
 
-    // Ángulo local (en la rueda) que debe quedar bajo el puntero
-    const target = fairChk.checked
-      ? rand() * 360
-      : TARGET * SEG + SEG / 2 + randRange(-JITTER, JITTER);
-
-    const turns = 5 + Math.floor(rand() * 3);          // 5, 6 o 7 vueltas
-    const dur   = randRange(4300, 5600);               // ms
-    const start = rot;
-    const delta = mod(POINTER - target - start, 360) + turns * 360;
-    const end   = start + delta;
-
-    let lastPeg = pegIndex(start), lastClick = 0, prevRot = start, prevNow = null;
-    const t0 = performance.now();
-
-    function frame(now) {
-      const t = Math.min(1, (now - t0) / dur);
-      if (t < MAIN_FRAC) {
-        rot = start + (delta + BOUNCE) * easeOutQuart(t / MAIN_FRAC);
-      } else {
-        rot = end + BOUNCE * (1 - easeInOutSine((t - MAIN_FRAC) / (1 - MAIN_FRAC)));
-      }
-
-      const dt = prevNow ? now - prevNow : 16;
-      const speed = Math.abs(rot - prevRot) / Math.max(dt, 1);   // °/ms
-      const peg = pegIndex(rot);
-      if (peg !== lastPeg) {
-        lastPeg = peg;
-        kick = 1; kickDir = rot >= prevRot ? 1 : -1;
-        if (now - lastClick > 24) { tick(Math.min(1, speed / 0.6 + 0.25)); lastClick = now; }
-      }
-      kick *= Math.exp(-dt / 70);
-      pointer.style.transform = `rotate(${-kickDir * kick * 20}deg)`;
-      prevRot = rot; prevNow = now;
-
-      draw();
-      if (t < 1) requestAnimationFrame(frame);
-      else finish(end);
+  function stepSpin(now, dt) {
+    const s = spin, t = Math.min(1, (now - s.t0) / s.dur);
+    rot = t < MAIN_FRAC
+      ? s.start + (s.delta + BOUNCE) * easeOutQuart(t / MAIN_FRAC)
+      : s.end + BOUNCE * (1 - easeInOutSine((t - MAIN_FRAC) / (1 - MAIN_FRAC)));
+    const speed = Math.abs(rot - s.prev) / Math.max(dt, 1);
+    const peg = pegIndex(rot);
+    if (peg !== s.lastPeg) {
+      s.lastPeg = peg; kick = 1; kickDir = rot >= s.prev ? 1 : -1;
+      if (now - s.lastClick > 24) { tick(Math.min(1, speed / .6 + .25)); s.lastClick = now; }
     }
-    requestAnimationFrame(frame);
+    s.prev = rot;
+    if (t >= 1) finish(now);
   }
 
-  function finish(end) {
-    rot = mod(end, 360);
-    draw();
-    pointer.style.transform = '';
-    const i = sectorAt(rot);
-    resultEl.textContent = `🎉 ¡${names()[i]}!`;
-    resultEl.style.color = COLORS[i][0];
+  function finish(now) {
+    rot = mod(spin.end, 360); spin = null;
+    const i = segAt(rot) % 2;
+    winnerEl.textContent = `¡${NAMES[i]}!`;
+    winnerEl.style.color = TEXT_COL[i];
     resultEl.classList.add('show');
-    chime();
-    spinning = false;
-    btn.disabled = false; inputs.forEach(el => el.disabled = false); fairChk.disabled = false;
+    mode = 'win'; winAt = now;
+    fanfare(); confetti();
+    if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+    btn.disabled = false; btn.textContent = 'Girar de nuevo';
   }
 
-  // ---------- Eventos ----------
-  btn.addEventListener('click', spin);
-  canvas.addEventListener('click', spin);
-  inputs.forEach(el => el.addEventListener('input', () => {
-    try { localStorage.setItem('ruleta-nombres', JSON.stringify(inputs.map(i => i.value))); } catch (e) {}
-    buildWheel(); draw();
-  }));
+  function loop(now) {
+    const dt = lastT ? now - lastT : 16; lastT = now;
+    if (spin) stepSpin(now, dt);
+    if (mode === 'win' && now - winAt > 2400) mode = 'idle';
+    kick *= Math.exp(-dt / 70);
+    pointer.style.transform = `rotate(${-kickDir * kick * 22}deg)`;
+    render(now);
+    requestAnimationFrame(loop);
+  }
+
+  btn.addEventListener('click', startSpin);
+  canvas.addEventListener('click', startSpin);
   window.addEventListener('resize', resize);
   resize();
+  requestAnimationFrame(loop);
 })();
 </script>
 </body>
