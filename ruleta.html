@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruleta</title>
+<style>
+  :root{
+    --bg:#0e0f1f; --card:#171a2f; --line:#272b4a;
+    --text:#eef0ff; --muted:#9aa0c3; --accent:#7c5cff;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:28px 16px;
+    background:radial-gradient(1100px 600px at 50% -10%,#2b2566 0%,var(--bg) 62%);
+    color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{width:100%; max-width:460px; display:flex; flex-direction:column; align-items:center; gap:22px}
+  h1{margin:0; font-size:1.35rem; font-weight:700; letter-spacing:.02em}
+  h1 span{color:var(--muted); font-weight:500}
+
+  .wheel-wrap{position:relative; width:min(88vw,400px); aspect-ratio:1/1; margin-top:10px}
+  canvas{width:100%; height:100%; display:block; cursor:pointer;
+         filter:drop-shadow(0 20px 40px rgba(0,0,0,.5)); -webkit-tap-highlight-color:transparent}
+  .pointer{position:absolute; top:-18px; left:50%; width:36px; height:50px; margin-left:-18px;
+           transform-origin:50% 10px; z-index:2; pointer-events:none;
+           filter:drop-shadow(0 4px 5px rgba(0,0,0,.45))}
+
+  .result{min-height:2.3rem; font-size:1.55rem; font-weight:800; text-align:center;
+          opacity:0; transform:translateY(6px) scale(.96); transition:opacity .35s, transform .35s}
+  .result.show{opacity:1; transform:none}
+
+  .spin{
+    appearance:none; border:0; cursor:pointer; width:100%; max-width:260px;
+    padding:15px 22px; border-radius:14px; font:inherit; font-size:1.05rem; font-weight:700;
+    letter-spacing:.06em; text-transform:uppercase; color:#fff;
+    background:linear-gradient(135deg,#8b6cff,#5b3df0);
+    box-shadow:0 10px 24px rgba(91,61,240,.45), inset 0 1px 0 rgba(255,255,255,.25);
+    transition:transform .12s, box-shadow .2s, opacity .2s;
+  }
+  .spin:hover:not(:disabled){transform:translateY(-1px); box-shadow:0 14px 28px rgba(91,61,240,.55), inset 0 1px 0 rgba(255,255,255,.25)}
+  .spin:active:not(:disabled){transform:translateY(1px)}
+  .spin:disabled{opacity:.55; cursor:default}
+
+  .panel{width:100%; background:rgba(23,26,47,.7); border:1px solid var(--line); border-radius:18px;
+         padding:16px; display:flex; flex-direction:column; gap:14px; backdrop-filter:blur(6px)}
+  .names{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+  .field{display:flex; align-items:center; gap:8px; background:var(--card); border:1px solid var(--line);
+         border-radius:12px; padding:9px 10px; transition:border-color .2s}
+  .field:focus-within{border-color:var(--accent)}
+  .dot{width:10px; height:10px; border-radius:50%; flex:none}
+  .field input{background:none; border:0; outline:0; color:var(--text); font:inherit; font-size:.95rem;
+               width:100%; min-width:0}
+  .field input:disabled{color:var(--muted)}
+
+  .toggle{display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer;
+          user-select:none; color:var(--muted); font-size:.92rem}
+  .toggle input{position:absolute; opacity:0; pointer-events:none}
+  .switch{position:relative; width:42px; height:24px; border-radius:999px; background:#2b2f52; flex:none;
+          transition:background .2s}
+  .switch::after{content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%;
+                 background:#fff; transition:transform .2s; box-shadow:0 1px 3px rgba(0,0,0,.4)}
+  .toggle input:checked + .switch{background:var(--accent)}
+  .toggle input:checked + .switch::after{transform:translateX(18px)}
+  .toggle input:focus-visible + .switch{outline:2px solid var(--accent); outline-offset:2px}
+
+  @media (max-width:420px){ .names{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<main class="app">
+  <h1>Ruleta <span>· ¿a quién le toca?</span></h1>
+
+  <div class="wheel-wrap">
+    <svg class="pointer" id="pointer" viewBox="0 0 36 50" aria-hidden="true">
+      <defs>
+        <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffffff"/>
+          <stop offset="1" stop-color="#d7dbf5"/>
+        </linearGradient>
+      </defs>
+      <path d="M18 48 L4 14 A14 14 0 1 1 32 14 Z" fill="url(#pg)" stroke="#0e0f1f" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="18" cy="12" r="5" fill="#5b3df0"/>
+    </svg>
+    <canvas id="wheel" aria-label="Ruleta"></canvas>
+  </div>
+
+  <div class="result" id="result" aria-live="polite"></div>
+
+  <button class="spin" id="spin">Girar</button>
+
+  <section class="panel">
+    <div class="names">
+      <label class="field"><span class="dot" style="background:#7c5cff"></span><input maxlength="14" value="Maxi" aria-label="Nombre 1"></label>
+      <label class="field"><span class="dot" style="background:#ff5c8a"></span><input maxlength="14" value="Sere" aria-label="Nombre 2"></label>
+      <label class="field"><span class="dot" style="background:#ffb547"></span><input maxlength="14" value="Yaz"  aria-label="Nombre 3"></label>
+    </div>
+    <label class="toggle">
+      <span>Modo justo</span>
+      <input type="checkbox" id="fair">
+      <span class="switch"></span>
+    </label>
+  </section>
+</main>
+
+<script>
+(() => {
+  // ---------- Configuración ----------
+  const COLORS   = [['#9a80ff','#5b3df0'], ['#ff86a8','#e3356a'], ['#ffcb73','#f08a12']];
+  const SECTORS  = 3;
+  const SEG      = 360 / SECTORS;   // 120°
+  const TARGET   = 0;               // sector forzado = primer campo
+  const JITTER   = 38;              // ± grados dentro del sector
+  const BOUNCE   = 3;               // rebote final en grados
+  const PEG_STEP = 20;              // un clavo cada 20° (6 por sector)
+  const POINTER  = 270;             // puntero arriba (ángulo canvas)
+  const MAIN_FRAC = 0.9;            // fracción del tiempo antes del rebote
+
+  // ---------- Utilidades ----------
+  const rand = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+  const randRange = (a, b) => a + rand() * (b - a);
+  const mod = (a, n) => ((a % n) + n) % n;
+  const rad = d => d * Math.PI / 180;
+  const easeOutQuart = p => 1 - Math.pow(1 - p, 4);
+  const easeInOutSine = p => -(Math.cos(Math.PI * p) - 1) / 2;
+
+  // ---------- DOM ----------
+  const canvas  = document.getElementById('wheel');
+  const ctx     = canvas.getContext('2d');
+  const pointer = document.getElementById('pointer');
+  const btn     = document.getElementById('spin');
+  const fairChk = document.getElementById('fair');
+  const resultEl= document.getElementById('result');
+  const inputs  = [...document.querySelectorAll('.names input')];
+  const wheelImg = document.createElement('canvas');
+
+  // Persistencia de nombres
+  try {
+    const saved = JSON.parse(localStorage.getItem('ruleta-nombres') || 'null');
+    if (Array.isArray(saved)) saved.forEach((v, i) => { if (inputs[i] && typeof v === 'string') inputs[i].value = v; });
+  } catch (e) {}
+
+  const names = () => inputs.map((el, i) => el.value.trim() || `Opción ${i + 1}`);
+
+  let rot = rand() * 360;  // posición inicial aleatoria
+  let spinning = false;
+  let kick = 0, kickDir = 1;
+
+  // ---------- Dibujo ----------
+  function resize() {
+    const w = canvas.getBoundingClientRect().width;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    canvas.width = canvas.height = Math.round(w * dpr);
+    buildWheel();
+    draw();
+  }
+
+  function buildWheel() {
+    const px = canvas.width, R = px / 2;
+    wheelImg.width = wheelImg.height = px;
+    const c = wheelImg.getContext('2d');
+    c.clearRect(0, 0, px, px);
+    c.save();
+    c.translate(R, R);
+
+    // Aro exterior
+    const rim = c.createLinearGradient(0, -R, 0, R);
+    rim.addColorStop(0, '#2c2f55'); rim.addColorStop(1, '#14162b');
+    c.beginPath(); c.arc(0, 0, R * 0.995, 0, Math.PI * 2); c.fillStyle = rim; c.fill();
+
+    const rIn = R * 0.885;
+
+    // Sectores
+    names().forEach((_, i) => {
+      const g = c.createRadialGradient(0, 0, rIn * 0.12, 0, 0, rIn);
+      g.addColorStop(0, COLORS[i][0]); g.addColorStop(1, COLORS[i][1]);
+      c.beginPath(); c.moveTo(0, 0);
+      c.arc(0, 0, rIn, rad(i * SEG), rad((i + 1) * SEG));
+      c.closePath(); c.fillStyle = g; c.fill();
+    });
+
+    // Brillo sutil
+    const gloss = c.createRadialGradient(-rIn * .3, -rIn * .4, 0, 0, 0, rIn);
+    gloss.addColorStop(0, 'rgba(255,255,255,.18)'); gloss.addColorStop(.6, 'rgba(255,255,255,0)');
+    c.beginPath(); c.arc(0, 0, rIn, 0, Math.PI * 2); c.fillStyle = gloss; c.fill();
+
+    // Separadores
+    c.strokeStyle = 'rgba(255,255,255,.92)'; c.lineWidth = R * 0.012; c.lineCap = 'round';
+    for (let i = 0; i < SECTORS; i++) {
+      c.beginPath(); c.moveTo(0, 0);
+      c.lineTo(Math.cos(rad(i * SEG)) * rIn, Math.sin(rad(i * SEG)) * rIn); c.stroke();
+    }
+    c.beginPath(); c.arc(0, 0, rIn, 0, Math.PI * 2);
+    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = R * 0.008; c.stroke();
+
+    // Clavos
+    for (let a = 0; a < 360; a += PEG_STEP) {
+      const x = Math.cos(rad(a)) * R * 0.94, y = Math.sin(rad(a)) * R * 0.94;
+      c.beginPath(); c.arc(x, y + R * 0.006, R * 0.02, 0, Math.PI * 2); c.fillStyle = 'rgba(0,0,0,.35)'; c.fill();
+      const pg = c.createRadialGradient(x - R * .006, y - R * .006, 0, x, y, R * 0.02);
+      pg.addColorStop(0, '#ffffff'); pg.addColorStop(1, '#bfc4e6');
+      c.beginPath(); c.arc(x, y, R * 0.019, 0, Math.PI * 2); c.fillStyle = pg; c.fill();
+    }
+
+    // Nombres
+    c.textBaseline = 'middle'; c.textAlign = 'right'; c.fillStyle = '#fff';
+    names().forEach((name, i) => {
+      c.save();
+      c.rotate(rad(i * SEG + SEG / 2));
+      let fs = R * 0.14;
+      const maxW = rIn * 0.6;
+      const font = s => `800 ${s}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;
+      c.font = font(fs);
+      while (c.measureText(name).width > maxW && fs > R * 0.05) { fs -= R * 0.005; c.font = font(fs); }
+      c.shadowColor = 'rgba(0,0,0,.28)'; c.shadowBlur = R * 0.025; c.shadowOffsetY = R * 0.008;
+      c.fillText(name, rIn * 0.84, 0);
+      c.restore();
+    });
+
+    // Centro
+    c.beginPath(); c.arc(0, 0, R * 0.15, 0, Math.PI * 2); c.fillStyle = 'rgba(0,0,0,.25)'; c.fill();
+    const hub = c.createRadialGradient(-R * .03, -R * .04, 0, 0, 0, R * 0.13);
+    hub.addColorStop(0, '#ffffff'); hub.addColorStop(1, '#cdd2f0');
+    c.beginPath(); c.arc(0, 0, R * 0.13, 0, Math.PI * 2); c.fillStyle = hub; c.fill();
+    c.beginPath(); c.arc(0, 0, R * 0.045, 0, Math.PI * 2); c.fillStyle = '#5b3df0'; c.fill();
+
+    c.restore();
+  }
+
+  function draw() {
+    const px = canvas.width;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, px, px);
+    ctx.translate(px / 2, px / 2);
+    ctx.rotate(rad(rot));
+    ctx.drawImage(wheelImg, -px / 2, -px / 2);
+  }
+
+  // ---------- Sonido ----------
+  let actx = null, noiseBuf = null;
+  function ensureAudio() {
+    if (!actx) {
+      try {
+        actx = new (window.AudioContext || window.webkitAudioContext)();
+        const len = Math.floor(actx.sampleRate * 0.03);
+        noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+      } catch (e) { actx = null; }
+    }
+    if (actx && actx.state === 'suspended') actx.resume();
+  }
+
+  function tick(intensity) {
+    if (!actx) return;
+    const t = actx.currentTime, vol = 0.12 + 0.28 * intensity;
+    // golpe seco (ruido filtrado)
+    const src = actx.createBufferSource(); src.buffer = noiseBuf;
+    const bp = actx.createBiquadFilter(); bp.type = 'bandpass';
+    bp.frequency.value = 2600 + Math.random() * 600; bp.Q.value = 1.2;
+    const g1 = actx.createGain(); g1.gain.value = vol;
+    src.connect(bp).connect(g1).connect(actx.destination); src.start(t);
+    // cuerpo del clic
+    const o = actx.createOscillator(), g2 = actx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(1500 + Math.random() * 250, t);
+    o.frequency.exponentialRampToValueAtTime(500, t + 0.035);
+    g2.gain.setValueAtTime(0.0001, t);
+    g2.gain.exponentialRampToValueAtTime(vol * 0.6, t + 0.002);
+    g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+    o.connect(g2).connect(actx.destination); o.start(t); o.stop(t + 0.05);
+  }
+
+  function chime() {
+    if (!actx) return;
+    const t = actx.currentTime;
+    [[784, 0], [1046.5, 0.11], [1318.5, 0.22]].forEach(([f, dt]) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t + dt);
+      g.gain.exponentialRampToValueAtTime(0.16, t + dt + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dt + 0.5);
+      o.connect(g).connect(actx.destination); o.start(t + dt); o.stop(t + dt + 0.55);
+    });
+  }
+
+  // ---------- Giro ----------
+  const pegIndex = r => Math.floor((r - mod(POINTER, PEG_STEP)) / PEG_STEP);
+  const sectorAt = r => Math.floor(mod(POINTER - r, 360) / SEG);
+
+  function spin() {
+    if (spinning) return;
+    ensureAudio();
+    spinning = true;
+    btn.disabled = true; inputs.forEach(i => i.disabled = true); fairChk.disabled = true;
+    resultEl.classList.remove('show');
+
+    // Ángulo local (en la rueda) que debe quedar bajo el puntero
+    const target = fairChk.checked
+      ? rand() * 360
+      : TARGET * SEG + SEG / 2 + randRange(-JITTER, JITTER);
+
+    const turns = 5 + Math.floor(rand() * 3);          // 5, 6 o 7 vueltas
+    const dur   = randRange(4300, 5600);               // ms
+    const start = rot;
+    const delta = mod(POINTER - target - start, 360) + turns * 360;
+    const end   = start + delta;
+
+    let lastPeg = pegIndex(start), lastClick = 0, prevRot = start, prevNow = null;
+    const t0 = performance.now();
+
+    function frame(now) {
+      const t = Math.min(1, (now - t0) / dur);
+      if (t < MAIN_FRAC) {
+        rot = start + (delta + BOUNCE) * easeOutQuart(t / MAIN_FRAC);
+      } else {
+        rot = end + BOUNCE * (1 - easeInOutSine((t - MAIN_FRAC) / (1 - MAIN_FRAC)));
+      }
+
+      const dt = prevNow ? now - prevNow : 16;
+      const speed = Math.abs(rot - prevRot) / Math.max(dt, 1);   // °/ms
+      const peg = pegIndex(rot);
+      if (peg !== lastPeg) {
+        lastPeg = peg;
+        kick = 1; kickDir = rot >= prevRot ? 1 : -1;
+        if (now - lastClick > 24) { tick(Math.min(1, speed / 0.6 + 0.25)); lastClick = now; }
+      }
+      kick *= Math.exp(-dt / 70);
+      pointer.style.transform = `rotate(${-kickDir * kick * 20}deg)`;
+      prevRot = rot; prevNow = now;
+
+      draw();
+      if (t < 1) requestAnimationFrame(frame);
+      else finish(end);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function finish(end) {
+    rot = mod(end, 360);
+    draw();
+    pointer.style.transform = '';
+    const i = sectorAt(rot);
+    resultEl.textContent = `🎉 ¡${names()[i]}!`;
+    resultEl.style.color = COLORS[i][0];
+    resultEl.classList.add('show');
+    chime();
+    spinning = false;
+    btn.disabled = false; inputs.forEach(el => el.disabled = false); fairChk.disabled = false;
+  }
+
+  // ---------- Eventos ----------
+  btn.addEventListener('click', spin);
+  canvas.addEventListener('click', spin);
+  inputs.forEach(el => el.addEventListener('input', () => {
+    try { localStorage.setItem('ruleta-nombres', JSON.stringify(inputs.map(i => i.value))); } catch (e) {}
+    buildWheel(); draw();
+  }));
+  window.addEventListener('resize', resize);
+  resize();
+})();
+</script>
+</body>
+</html>
